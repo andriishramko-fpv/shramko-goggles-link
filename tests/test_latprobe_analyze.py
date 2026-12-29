@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'latprobe'))
 
 from analyze import analyze_run, summary_line  # noqa: E402
-from marker import counter_bits, read_counter  # noqa: E402
+from marker import cell_centres, counter_bits, read_counter  # noqa: E402
 
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'latprobe', 'run-small')
 
@@ -54,3 +54,19 @@ def test_marker_counter_roundtrip():
         lum = [255, 0] + [255 if b else 0 for b in counter_bits(k)]
         assert read_counter(lum)[0] == k % 4096
     assert read_counter([100, 90] + [0] * 12)[0] == -1       # references too close: unreadable
+
+
+def test_cell_centres():
+    """cell_centres returns the x offsets of the 14 marker-cell centres for a given scale."""
+    # At scale=1.0, each cell is 40px wide, centres are at 20, 60, 100, ...
+    centres = cell_centres(1.0)
+    assert len(centres) == 14
+    assert centres == [20, 60, 100, 140, 180, 220, 260, 300, 340, 380, 420, 460, 500, 540]
+    # Strictly increasing
+    assert all(centres[i] < centres[i + 1] for i in range(len(centres) - 1))
+    
+    # At scale=0.5, each cell is 20px wide, centres are at 10, 30, 50, ...
+    centres_half = cell_centres(0.5)
+    assert len(centres_half) == 14
+    assert centres_half[:4] == [10, 30, 50, 70]
+    assert all(centres_half[i] < centres_half[i + 1] for i in range(len(centres_half) - 1))
