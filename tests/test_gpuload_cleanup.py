@@ -132,3 +132,9 @@ def test_parent_dies(tmp_path):
     finally:
         if f.exists() and alive(int(f.read_text() or 0)):
             os.kill(int(f.read_text()), 9)
+
+
+def test_rejects_nonpositive_seconds():
+    """#513: gpuload refuses a non-positive seconds with exit 2 before starting any child."""
+    assert gpuload.main(['0', '--ffmpeg', 'x']) == 2
+    assert gpuload.main(['-5', '--ffmpeg', 'x']) == 2
